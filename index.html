@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827"><meta name="description" content="Animato Studio - browser-based 2D animation editor">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Animato Studio — 2D Animation</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--panel2:#1d2940;--line:#2b3852;--text:#eef3ff;--muted:#9aabc7;--blue:#5b9cff;--accent:#8b7cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit}button{border:1px solid var(--line);background:#24324b;color:var(--text);padding:9px 12px;border-radius:9px;cursor:pointer}button:hover{filter:brightness(1.15)}button.primary{background:#2867d8;border-color:#4385f5}button:disabled{opacity:.45;cursor:not-allowed}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);background:#10182a;position:sticky;top:0;z-index:5}
+.brand{font-weight:800;letter-spacing:.4px;font-size:16px}.brand span{color:#77aaff}.top-actions{display:flex;gap:7px;align-items:center}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr) 250px;gap:12px;padding:12px;max-width:1600px;margin:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px;min-width:0}.panel h3{margin:0 0 12px;font-size:13px;color:#c8d6f1;letter-spacing:.5px;text-transform:uppercase}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tools button.active{outline:2px solid var(--blue);background:#294d7c}
+.field{display:flex;flex-direction:column;gap:5px;margin:10px 0;color:var(--muted);font-size:12px}.field input,.field select,.field textarea{width:100%;background:#0e1728;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+.field textarea{resize:vertical;min-height:85px}.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.small{font-size:11px;color:var(--muted);line-height:1.5}
+.stage-wrap{display:flex;flex-direction:column;gap:10px;min-width:0}.stage-toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.stage-toolbar button{padding:7px 10px}.stage{background:#080d18;border:1px solid var(--line);border-radius:13px;padding:12px;display:grid;place-items:center;min-height:300px;overflow:hidden}
+#view{width:min(100%,960px);aspect-ratio:16/9;background:white;box-shadow:0 10px 40px #0008;touch-action:none;display:block}
+.timeline{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px;overflow:hidden}.timeline-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.frames{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 9px}.frame{min-width:65px;height:58px;border:1px solid var(--line);border-radius:8px;background:#0e1728;color:var(--muted);display:flex;flex-direction:column;justify-content:space-between;padding:5px;font-size:11px}.frame.selected{border:2px solid var(--blue);color:white;background:#1c3558}.frame .thumb{height:28px;background:#fff;border-radius:3px;overflow:hidden}.frame .thumb canvas{width:100%;height:100%}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}.right-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.status{color:#9fb4d6;font-size:11px;min-height:18px}.pill{border-radius:20px;background:#263c5d;padding:4px 8px;color:#bcd6ff;font-size:11px}
+@media(max-width:1000px){.app{grid-template-columns:190px minmax(0,1fr)}.right-panel{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px}.right-panel h3{grid-column:1/-1}}
+@media(max-width:650px){header{padding:0 9px}.top-actions button{padding:7px;font-size:11px}.app{display:flex;flex-direction:column;padding:8px}.left-panel{order:2}.stage-wrap{order:1}.right-panel{order:3;display:block}.stage{min-height:190px;padding:5px}.panel{padding:10px}.tools{grid-template-columns:repeat(4,1fr)}.tools button{padding:8px 3px;font-size:11px}.top-actions #newProject{display:none}}
+</style>
+</head>
+<body>
+<header><div class="brand">✦ ANIMATO <span>STUDIO</span></div><div class="top-actions"><span class="pill">BROWSER 2D</span><button id="newProject">New project</button><button id="saveProject" class="primary">Save project</button></div></header>
+<main class="app">
+<aside class="panel left-panel">
+<h3>Drawing tools</h3><div class="tools" id="tools">
+<button class="active" data-tool="brush">✎ Brush</button><button data-tool="eraser">⌫ Eraser</button><button data-tool="line">╱ Line</button><button data-tool="rect">▭ Rectangle</button><button data-tool="circle">◯ Circle</button><button data-tool="fill">▰ Fill</button>
+</div>
+<label class="field">Brush size <input id="brushSize" type="range" min="1" max="50" value="5"></label>
+<label class="field">Colour <input id="color" type="color" value="#202b45"></label>
+<label class="field">Canvas background <input id="bgColor" type="color" value="#ffffff"></label>
+<div class="row"><button id="undo">↶ Undo</button><button id="clear">Clear frame</button></div>
+<hr><h3>Animation</h3>
+<label class="field">Frames per second <select id="fps"><option>8</option><option>12</option><option selected>24</option><option>30</option><option>60</option></select></label>
+<label class="field"><span><input type="checkbox" id="onion" checked style="width:auto"> Onion skin</span></label>
+<div class="row"><button id="prev">◀ Prev</button><button id="next">Next ▶</button></div>
+<div class="row" style="margin-top:7px"><button id="addFrame" class="primary">＋ Add frame</button><button id="duplicate">Duplicate</button></div>
+</aside>
+<section class="stage-wrap">
+<div class="stage-toolbar"><button id="play" class="primary">▶ Play</button><button id="stop">■ Stop</button><button id="importImage">＋ Import image</button><input type="file" id="imageFile" accept="image/*" hidden><button id="exportVideo">Export WebM</button><button id="exportPng">Export PNG</button></div>
+<div class="stage"><canvas id="view" width="960" height="540"></canvas></div>
+<div class="timeline"><div class="timeline-head"><strong>Timeline · <span id="frameCount">1</span> frames</strong><span class="small" id="frameLabel">Frame 1 / 1</span></div><div class="frames" id="frames"></div><div class="status" id="status">Ready. Draw on the canvas to create your first frame.</div></div>
+</section>
+<aside class="panel right-panel">
+<div><h3>AI assistant</h3><p class="small">Create an art prompt, then generate an image with your preferred AI image tool and import it as a frame or background. This starter app does not send data to an AI service.</p>
+<label class="field">Describe your scene<textarea id="aiPrompt" placeholder="Example: a cheerful anime boy cycling through a green village at sunset, clean 2D cel-shaded art..."></textarea></label>
+<label class="field">Style<select id="aiStyle"><option>2D anime</option><option>Cartoon</option><option>Children's storybook</option><option>Pixel art</option><option>Watercolour illustration</option></select></label>
+<button id="makePrompt" class="primary" style="width:100%">Create AI image prompt</button>
+<label class="field">Generated prompt<textarea id="promptOutput" readonly placeholder="Your refined prompt will appear here."></textarea></label><button id="copyPrompt" style="width:100%">Copy prompt</button></div>
+<div><hr><h3>Project</h3><div class="field">Project name<input id="projectName" value="My first animation"></div><div class="right-actions"><button id="downloadJson">Download project</button><button id="loadJson">Open project</button><input type="file" id="jsonFile" accept=".json,application/json" hidden></div><p class="small">Projects are saved as JSON files on your device. Export WebM records the animation in real time; browser support varies. For best results use Chrome.</p></div>
+</aside>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), view=$('view'), ctx=view.getContext('2d');
+const W=960,H=540; let frames=[{strokes:[]}],current=0,tool='brush',drawing=false,start=null,activeStroke=null,undoStack=[],playing=false,playTimer=null,recorder=null,recordChunks=[];
+const status=m=>$('status').textContent=m;
+function blank(){return {strokes:[]}}
+function snapshot(){undoStack.push(JSON.stringify(frames[current]));if(undoStack.length>40)undoStack.shift()}
+function strokeDraw(c,s,alpha=1){c.save();c.globalAlpha=alpha;c.lineCap='round';c.lineJoin='round';c.strokeStyle=s.color;c.fillStyle=s.color;c.lineWidth=s.size;
+if(s.tool==='brush'||s.tool==='eraser'){c.globalCompositeOperation=s.tool==='eraser'?'destination-out':'source-over';c.beginPath();(s.points||[]).forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));if((s.points||[]).length===1)c.lineTo(s.points[0].x+.1,s.points[0].y+.1);c.stroke()}
+else if(s.tool==='line'){c.beginPath();c.moveTo(s.x1,s.y1);c.lineTo(s.x2,s.y2);c.stroke()}
+else if(s.tool==='rect'){c.strokeRect(s.x1,s.y1,s.x2-s.x1,s.y2-s.y1)}
+else if(s.tool==='circle'){let rx=(s.x2-s.x1)/2,ry=(s.y2-s.y1)/2;c.beginPath();c.ellipse(s.x1+rx,s.y1+ry,Math.abs(rx),Math.abs(ry),0,0,Math.PI*2);c.stroke()}
+c.restore()}
+function render(){ctx.fillStyle=$('bgColor').value;ctx.fillRect(0,0,W,H);
+if($('onion').checked&&current>0){frames[current-1].strokes.forEach(s=>strokeDraw(ctx,s,.18))}
+frames[current].strokes.forEach(s=>strokeDraw(ctx,s));
+if(drawing&&activeStroke)strokeDraw(ctx,activeStroke);
+$('frameCount').textContent=frames.length;$('frameLabel').textContent=`Frame ${current+1} / ${frames.length}`;renderTimeline()}
+function renderTimeline(){let root=$('frames');root.innerHTML='';frames.forEach((f,i)=>{let b=document.createElement('button');b.className='frame'+(i===current?' selected':'');let n=document.createElement('span');n.textContent='Frame '+(i+1);let thumb=document.createElement('div');thumb.className='thumb';let c=document.createElement('canvas');c.width=96;c.height=54;let cc=c.getContext('2d');cc.fillStyle=$('bgColor').value;cc.fillRect(0,0,96,54);f.strokes.forEach(s=>{let scaled=JSON.parse(JSON.stringify(s));['x1','x2'].forEach(k=>{if(k in scaled)scaled[k]*=.1});['y1','y2'].forEach(k=>{if(k in scaled)scaled[k]*=.1});if(scaled.points)scaled.points=scaled.points.map(p=>({x:p.x*.1,y:p.y*.1}));scaled.size*=.1;strokeDraw(cc,scaled)});thumb.append(c);b.append(n,thumb);b.onclick=()=>{current=i;render()};root.append(b)})}
+function point(e){let r=view.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+function down(e){if(playing)return;view.setPointerCapture(e.pointerId);snapshot();drawing=true;start=point(e);let s={tool,color:$('color').value,size:+$('brushSize').value,x1:start.x,y1:start.y,x2:start.x,y2:start.y,points:[start]};if(tool==='eraser')s.color='#000';activeStroke=s;render()}
+function move(e){if(!drawing)return;let p=point(e);if(tool==='brush'||tool==='eraser')activeStroke.points.push(p);else{activeStroke.x2=p.x;activeStroke.y2=p.y}render()}
+function up(){if(!drawing)return;drawing=false;if(activeStroke)frames[current].strokes.push(activeStroke);activeStroke=null;render()}
+view.addEventListener('pointerdown',down);view.addEventListener('pointermove',move);view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+$('tools').addEventListener('click',e=>{let b=e.target.closest('button[data-tool]');if(!b)return;tool=b.dataset.tool;document.querySelectorAll('#tools button').forEach(x=>x.classList.toggle('active',x===b))});
+$('undo').onclick=()=>{if(!undoStack.length)return;frames[current]=JSON.parse(undoStack.pop());render()};
+$('clear').onclick=()=>{snapshot();frames[current]=blank();render()};
+$('addFrame').onclick=()=>{frames.splice(current+1,0,blank());current++;render()};
+$('duplicate').onclick=()=>{frames.splice(current+1,0,JSON.parse(JSON.stringify(frames[current])));current++;render()};
+$('prev').onclick=()=>{current=Math.max(0,current-1);render()};$('next').onclick=()=>{if(current===frames.length-1)frames.push(blank());current=Math.min(frames.length-1,current+1);render()};
+$('onion').onchange=render;$('bgColor').oninput=render;
+function stop(){playing=false;if(playTimer)clearInterval(playTimer);playTimer=null;$('play').textContent='▶ Play';render()}
+function play(){if(playing){stop();return}playing=true;$('play').textContent='Ⅱ Pause';let i=current;playTimer=setInterval(()=>{current=i;i=(i+1)%frames.length;render()},1000/+ $('fps').value)}
+$('play').onclick=play;$('stop').onclick=stop;$('fps').onchange=()=>{if(playing){stop();play()}};
+function drawFrameTo(c,i){c.fillStyle=$('bgColor').value;c.fillRect(0,0,W,H);frames[i].strokes.forEach(s=>strokeDraw(c,s))}
+$('exportPng').onclick=()=>{let c=document.createElement('canvas');c.width=W;c.height=H;drawFrameTo(c,current);let a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=`frame-${current+1}.png`;a.click();status('PNG exported.')};
+$('exportVideo').onclick=async()=>{if(!HTMLCanvasElement.prototype.captureStream||!window.MediaRecorder){status('WebM recording is not supported in this browser. Try Chrome on desktop.');return}stop();let c=document.createElement('canvas');c.width=W;c.height=H;let cc=c.getContext('2d');let stream=c.captureStream(0);let track=stream.getVideoTracks()[0];recordChunks=[];try{recorder=new MediaRecorder(stream,{mimeType:'video/webm'});}catch(e){status('WebM encoder unavailable in this browser.');return}recorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data)};recorder.onstop=()=>{let blob=new Blob(recordChunks,{type:'video/webm'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='animato-animation.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);status('WebM exported.')};recorder.start();let i=0,delay=1000/+$('fps').value;status('Recording animation…');let timer=setInterval(()=>{drawFrameTo(cc,i);if(track.requestFrame)track.requestFrame();i++;if(i>=frames.length){clearInterval(timer);recorder.stop();stream.getTracks().forEach(t=>t.stop())}},delay)};
+function project(){return {app:'Animato Studio',version:1,name:$('projectName').value,width:W,height:H,fps:+$('fps').value,bg:$('bgColor').value,frames}}
+function download(data,name,type){let blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+$('downloadJson').onclick=()=>download(JSON.stringify(project()),'animato-project.json','application/json');
+$('saveProject').onclick=()=>{try{localStorage.setItem('animato-autosave',JSON.stringify(project()));status('Project saved in this browser. Download a JSON backup for safety.')}catch(e){status('Browser storage is full. Download the project JSON instead.')}};
+$('newProject').onclick=()=>{if(confirm('Start a new project? Download your current project first if you need it.')){frames=[blank()];current=0;undoStack=[];render()}};
+$('loadJson').onclick=()=>$('jsonFile').click();
+$('jsonFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let p=JSON.parse(await f.text());if(!Array.isArray(p.frames))throw Error();frames=p.frames;current=0;$('projectName').value=p.name||'Imported project';$('fps').value=p.fps||24;$('bgColor').value=p.bg||'#ffffff';render();status('Project opened.')}catch(err){status('Could not read this project file.')}e.target.value=''};
+$('importImage').onclick=()=>$('imageFile').click();
+$('imageFile').onchange=e=>{let f=e.target.files[0];if(!f)return;let img=new Image(),url=URL.createObjectURL(f);img.onload=()=>{snapshot();let c=document.createElement('canvas');c.width=W;c.height=H;let cc=c.getContext('2d');let scale=Math.min(W/img.width,H/img.height);let w=img.width*scale,h=img.height*scale;cc.drawImage(img,(W-w)/2,(H-h)/2,w,h);let data=cc.getImageData(0,0,W,H),points=[];/* store imported image as a raster-backed frame */frames[current].image=c.toDataURL('image/png');renderWithImage();URL.revokeObjectURL(url)};img.src=url;e.target.value=''};
+function renderWithImage(){ctx.fillStyle=$('bgColor').value;ctx.fillRect(0,0,W,H);if(frames[current].image){let im=new Image();im.onload=()=>{ctx.drawImage(im,0,0,W,H);frames[current].strokes.forEach(s=>strokeDraw(ctx,s))};im.src=frames[current].image}else render();renderTimeline()}
+const originalRender=render;render=()=>{ctx.fillStyle=$('bgColor').value;ctx.fillRect(0,0,W,H);if($('onion').checked&&current>0)frames[current-1].strokes.forEach(s=>strokeDraw(ctx,s,.18));let f=frames[current];if(f.image){let im=new Image();im.onload=()=>{if(current>=0&&frames[current]===f){ctx.drawImage(im,0,0,W,H);f.strokes.forEach(s=>strokeDraw(ctx,s));if(drawing&&activeStroke)strokeDraw(ctx,activeStroke)}};im.src=f.image}else{f.strokes.forEach(s=>strokeDraw(ctx,s));if(drawing&&activeStroke)strokeDraw(ctx,activeStroke)}$('frameCount').textContent=frames.length;$('frameLabel').textContent=`Frame ${current+1} / ${frames.length}`;renderTimeline()};
+$('makePrompt').onclick=()=>{let desc=$('aiPrompt').value.trim();if(!desc){status('Describe your scene first.');return}let style=$('aiStyle').value;$('promptOutput').value=`Create a polished ${style} animation keyframe. ${desc}. Wide 16:9 composition, clear readable silhouette, consistent character design, clean line art, appealing colour palette, professional 2D animation background, no text, no watermark. Keep the character and environment visually consistent across sequential frames.`;status('Prompt created. Use it in an image-generation service, then import the result.')};
+$('copyPrompt').onclick=async()=>{let v=$('promptOutput').value;if(!v)return;try{await navigator.clipboard.writeText(v);status('Prompt copied.')}catch(e){$('promptOutput').select();status('Select and copy the prompt manually.')}};
+try{let saved=localStorage.getItem('animato-autosave');if(saved){let p=JSON.parse(saved);if(p.frames?.length){frames=p.frames;$('projectName').value=p.name||'Restored project';$('fps').value=p.fps||24;$('bgColor').value=p.bg||'#ffffff'}}}catch(e){}
+render();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body></html>
